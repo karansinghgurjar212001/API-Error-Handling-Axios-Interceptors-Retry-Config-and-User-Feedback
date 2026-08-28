@@ -1,4 +1,5 @@
 import axios from "axios";
+import toast from "react-hot-toast";
 
 // A single, shared Axios instance. Base URL comes from client/.env.development.
 const apiClient = axios.create({
@@ -12,7 +13,12 @@ const apiClient = axios.create({
 // - add an error handler that returns Promise.reject(error)
 apiClient.interceptors.request.use(
   (config) => {
-    // add token here
+    const token = localStorage.getItem("token");
+
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+
     return config;
   },
   (error) => Promise.reject(error)
@@ -28,7 +34,14 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    // handle 401 and 5xx here, then re-throw
+    const status = error.response?.status;
+
+    if (status === 401) {
+      window.location.href = "/login";
+    } else if (status >= 500) {
+      toast.error("Something went wrong. Please try again later.");
+    }
+
     return Promise.reject(error);
   }
 );
